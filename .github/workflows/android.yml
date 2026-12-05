@@ -8,6 +8,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -24,13 +25,13 @@ jobs:
       - name: Find Flutter project
         id: project
         run: |
-          find . -maxdepth 5 -name pubspec.yaml -print
           PROJECT_DIR=$(find . -maxdepth 5 -type f -name pubspec.yaml -not -path './.git/*' -print -quit | xargs -r dirname)
           if [ -z "$PROJECT_DIR" ]; then
             echo "Flutter project not found"
             exit 1
           fi
-          echo "project_dir=${PROJECT_DIR#./}" >> "$GITHUB_OUTPUT"
+          echo "Flutter project: $PROJECT_DIR"
+          echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
 
       - name: Generate Android platform
         working-directory: ${{ steps.project.outputs.project_dir }}
@@ -40,6 +41,10 @@ jobs:
         working-directory: ${{ steps.project.outputs.project_dir }}
         run: flutter pub get
 
+      - name: Analyze project
+        working-directory: ${{ steps.project.outputs.project_dir }}
+        run: flutter analyze
+
       - name: Build APK
         working-directory: ${{ steps.project.outputs.project_dir }}
         run: flutter build apk --release
@@ -47,4 +52,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: simsim-release-apk
-          path: simsim_social/build/app/outputs/flutter-apk/app-release.apk
+          path: ${{ steps.project.outputs.project_dir }}/build/app/outputs/flutter-apk/app-release.apk
