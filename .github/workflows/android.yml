@@ -1,0 +1,39 @@
+name: Build Simsim APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android platform
+        working-directory: simsim_social
+        run: flutter create --platforms=android --org com.simsim.social --project-name simsim_social .
+
+      - name: Install dependencies
+        working-directory: simsim_social
+        run: flutter pub get
+
+      - name: Build APK
+        working-directory: simsim_social
+        run: flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simsim-release-apk
+          path: simsim_social/build/app/outputs/flutter-apk/app-release.apk
